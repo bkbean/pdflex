@@ -1,7 +1,7 @@
 import os
 from argparse import ArgumentParser
 from typing import Optional
-import fitz
+import pymupdf
 
 from .cons import IFORMATS_DOC,IFORMATS_IMG,OFORMATS_IMG
 
@@ -80,7 +80,7 @@ def get_file_type(filename: Optional[str]) -> str:
     return file_type
 
 
-def merge_pixmap(pixmap_list: list[fitz.Pixmap]) -> fitz.Pixmap:
+def merge_pixmap(pixmap_list: list[pymupdf.Pixmap]) -> pymupdf.Pixmap:
     """
     合并 Pixmap 图像列表为单一 Pixmap 图像
 
@@ -97,7 +97,7 @@ def merge_pixmap(pixmap_list: list[fitz.Pixmap]) -> fitz.Pixmap:
     tar_pix_height = sum([x.height for x in pixmap_list])
 
     # create target pixmap
-    tar_pix = fitz.Pixmap(pixmap_list[0].colorspace, (0,0,tar_pix_width,tar_pix_height), pixmap_list[0].alpha)
+    tar_pix = pymupdf.Pixmap(pixmap_list[0].colorspace, (0,0,tar_pix_width,tar_pix_height), pixmap_list[0].alpha)
 
     pos_y = 0
     # now fill target with src_pixs
@@ -139,7 +139,7 @@ def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, 
         raise ValueError(f'拆分文件发生错误, 不支持的输出类型 {dst_type}.')
 
     try:
-        with fitz.open(input_path, filetype=src_type) as in_doc:
+        with pymupdf.open(input_path, filetype=src_type) as in_doc:
             pass
     except Exception as e:
         # 捕获所有类型的异常
@@ -153,10 +153,10 @@ def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, 
     # 创建输出目录，如果存在则跳过
     os.makedirs(output_path, exist_ok=True)
 
-    in_doc = fitz.open(input_path, filetype=src_type)
+    in_doc = pymupdf.open(input_path, filetype=src_type)
     if not in_doc.is_pdf and src_type in IFORMATS_DOC:
         in_doc.close()
-        in_doc = fitz.open()
+        in_doc = pymupdf.open()
         in_doc.insert_file(input_path)
     
     # 获取要拆分文件的总页数
@@ -178,7 +178,7 @@ def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, 
 
         if dst_type == 'pdf':
             # 创建一个新的 PDF 文件
-            out_pdf = fitz.open()
+            out_pdf = pymupdf.open()
             # 将拆分页添加到新的 PDF 文件中
             out_pdf.insert_pdf(in_doc, from_page=i, to_page=last_page)
             # 保存新的 PDF 文件
@@ -188,7 +188,7 @@ def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, 
             src_pixs = []
             zoom_x = 2.0
             zoom_y = 2.0
-            mat = fitz.Matrix(zoom_x, zoom_y)
+            mat = pymupdf.Matrix(zoom_x, zoom_y)
 
             for j in range(i,min(i+page_count,total_pages)):
                 # 使用 PixMap 将页面转换为图像
@@ -231,7 +231,7 @@ def merge_pdf(input_path: str, output_path: str, dst_type: Optional[str] = None)
     if os.path.exists(output_path):
         raise FileExistsError(f'合并文件发生错误, 文件"{os.path.abspath(output_path)}"已存在, 请重新指定输出文件名.')
 
-    pdf_merger = fitz.open()
+    pdf_merger = pymupdf.open()
     count = 0
     files = sorted(os.listdir(input_path))
     if len(files) < 1:
@@ -254,7 +254,7 @@ def merge_pdf(input_path: str, output_path: str, dst_type: Optional[str] = None)
         src_pixs = []
         zoom_x = 2.0
         zoom_y = 2.0
-        mat = fitz.Matrix(zoom_x, zoom_y)
+        mat = pymupdf.Matrix(zoom_x, zoom_y)
 
         for page in pdf_merger:
             # 使用 PixMap 将页面转换为图像
@@ -296,7 +296,7 @@ def convert_format(input_path: str, output_path: Optional[str] = None, src_type:
         raise ValueError(f'转换文件发生错误, 不支持的输出类型 {dst_type}.')
 
     try:
-        with fitz.open(input_path, filetype=src_type) as in_doc:
+        with pymupdf.open(input_path, filetype=src_type) as in_doc:
             pass
     except Exception as e:
         # 捕获所有类型的异常
@@ -313,7 +313,7 @@ def convert_format(input_path: str, output_path: Optional[str] = None, src_type:
         return
 
     if dst_type == 'pdf':
-        in_doc = fitz.open()
+        in_doc = pymupdf.open()
         in_doc.insert_file(input_path)
         in_doc.save(output_path)
         in_doc.close()
@@ -323,9 +323,9 @@ def convert_format(input_path: str, output_path: Optional[str] = None, src_type:
             src_pixs = []
             zoom_x = 2.0
             zoom_y = 2.0
-            mat = fitz.Matrix(zoom_x, zoom_y)
+            mat = pymupdf.Matrix(zoom_x, zoom_y)
 
-            in_doc = fitz.open(input_path)
+            in_doc = pymupdf.open(input_path)
             for page in in_doc:
                 # 使用 PixMap 将页面转换为图像
                 src_pixs.append(page.get_pixmap(matrix=mat))
@@ -335,7 +335,7 @@ def convert_format(input_path: str, output_path: Optional[str] = None, src_type:
             tar_pix.save(output_path, output=dst_type)
             in_doc.close()
         elif src_type in IFORMATS_IMG:
-            pix = fitz.Pixmap(input_path)
+            pix = pymupdf.Pixmap(input_path)
             pix.save(output_path, output=dst_type)
 
     return

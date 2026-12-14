@@ -10,56 +10,25 @@ def create_parser() -> ArgumentParser:
     """创建并配置参数解析器"""
     parser = ArgumentParser(
         prog='pdftool',     # 设置你想要的程序名
-        description='PDF工具, 可以对PDF文件进行拆分、合并和转换格式.'
+        description='PDF工具, 可以对PDF文件进行拆分、合并和转换格式。'
         )
-    
-    # 必需参数组
-    required = parser.add_argument_group('输入输出')
-    required.add_argument(
-        'input', 
-        nargs='?',
-        help='输入文档或目录路径'
-    )
-    required.add_argument(
-        '-o', '--output',
-        required=False,     # 根据操作类型可能变为必需
-        help='输出文档或目录路径'
-    )
 
-    # 操作模式组 (互斥)
+    # 输入参数（必需参数）
+    parser.add_argument('input', help='输入文档或目录路径')
+
+    # 输出参数（可选，未指定时使用默认路径）
+    parser.add_argument('-o', '--output', help='输出文档或目录路径（默认：自动生成）')
+
+    # 操作模式（互斥）
     mode_group = parser.add_mutually_exclusive_group(required=False)
-    mode_group.add_argument(
-        '-s', '--split', 
-        action='store_true',
-        help='拆分PDF文档'
-    )
-    mode_group.add_argument(
-        '-m', '--merge', 
-        action='store_true',
-        help='合并多个文档'
-    )
-    mode_group.add_argument(
-        '-c', '--convert', 
-        action='store_true',
-        help='转换文件格式'
-    )
+    mode_group.add_argument('-s', '--split',   action='store_true', help='拆分PDF文档')
+    mode_group.add_argument('-m', '--merge',   action='store_true', help='合并多个文档')
+    mode_group.add_argument('-c', '--convert', action='store_true', help='转换文件格式')
 
-    # 选项参数组
-    options = parser.add_argument_group('处理选项')
-    options.add_argument(
-        '-p', '--page_count', 
-        type=int, 
-        default=1,
-        help='拆分时每个子文档的页数 (默认: 1)'
-    )
-    options.add_argument(
-        '-f', '--src_type',
-        help=f'输入文件类型. 文档类型:{','.join(IFORMATS_DOC)}; 图片类型:{','.join(IFORMATS_IMG)}.'
-    )
-    options.add_argument(
-        '-t', '--dst_type',
-        help=f'输出文件类型. 文档类型:pdf; 图片类型:{','.join(OFORMATS_IMG)}.'
-    )
+    # 普通可选参数
+    parser.add_argument('-p', '--page_count', type=int, default=1, help='拆分时每个子文档的页数')
+    parser.add_argument('-f', '--src_type',   help=f'输入文件类型. 文档类型：{','.join(IFORMATS_DOC)}; 图片类型：{','.join(IFORMATS_IMG)}.')
+    parser.add_argument('-t', '--dst_type',   help=f'输出文件类型. 文档类型：pdf; 图片类型：{','.join(OFORMATS_IMG)}.')
     
     return parser
 

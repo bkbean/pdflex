@@ -1,7 +1,67 @@
 import os
-import fitz
+from argparse import ArgumentParser
 from typing import Optional
+import fitz
+
 from .cons import IFORMATS_DOC,IFORMATS_IMG,OFORMATS_IMG
+
+
+def create_parser() -> ArgumentParser:
+    """创建并配置参数解析器"""
+    parser = ArgumentParser(
+        prog='pdftool',     # 设置你想要的程序名
+        description='PDF工具, 可以对PDF文件进行拆分、合并和转换格式.'
+        )
+    
+    # 必需参数组
+    required = parser.add_argument_group('输入输出')
+    required.add_argument(
+        'input', 
+        nargs='?',
+        help='输入文档或目录路径'
+    )
+    required.add_argument(
+        '-o', '--output',
+        required=False,     # 根据操作类型可能变为必需
+        help='输出文档或目录路径'
+    )
+
+    # 操作模式组 (互斥)
+    mode_group = parser.add_mutually_exclusive_group(required=False)
+    mode_group.add_argument(
+        '-s', '--split', 
+        action='store_true',
+        help='拆分PDF文档'
+    )
+    mode_group.add_argument(
+        '-m', '--merge', 
+        action='store_true',
+        help='合并多个文档'
+    )
+    mode_group.add_argument(
+        '-c', '--convert', 
+        action='store_true',
+        help='转换文件格式'
+    )
+
+    # 选项参数组
+    options = parser.add_argument_group('处理选项')
+    options.add_argument(
+        '-p', '--page_count', 
+        type=int, 
+        default=1,
+        help='拆分时每个子文档的页数 (默认: 1)'
+    )
+    options.add_argument(
+        '-f', '--src_type',
+        help=f'输入文件类型. 文档类型:{','.join(IFORMATS_DOC)}; 图片类型:{','.join(IFORMATS_IMG)}.'
+    )
+    options.add_argument(
+        '-t', '--dst_type',
+        help=f'输出文件类型. 文档类型:pdf; 图片类型:{','.join(OFORMATS_IMG)}.'
+    )
+    
+    return parser
 
 
 def get_file_type(filename: Optional[str]) -> str:
@@ -18,6 +78,7 @@ def get_file_type(filename: Optional[str]) -> str:
     file_ext = os.path.splitext(filename)[1].lower()
     file_type = file_ext[1:] if len(file_ext) > 1 else ''
     return file_type
+
 
 def merge_pixmap(pixmap_list: list[fitz.Pixmap]) -> fitz.Pixmap:
     """
@@ -47,6 +108,7 @@ def merge_pixmap(pixmap_list: list[fitz.Pixmap]) -> fitz.Pixmap:
         tar_pix.copy(pix, pix.irect)
 
     return tar_pix
+
 
 def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, src_type: Optional[str] = None, dst_type: Optional[str] = None) -> None:
     """
@@ -141,6 +203,7 @@ def split_pdf(input_path: str, output_path: Optional[str], page_count: int = 1, 
     in_doc.close()
     return
 
+
 def merge_pdf(input_path: str, output_path: str, dst_type: Optional[str] = None) -> None:
     """
     合并文件
@@ -203,6 +266,7 @@ def merge_pdf(input_path: str, output_path: str, dst_type: Optional[str] = None)
 
     print(f'输入目录共有文件{len(files)}个, 已合并{count}个, 合并失败{len(files)-count}个.')
     return
+
 
 def convert_format(input_path: str, output_path: Optional[str] = None, src_type: Optional[str] = None, dst_type: Optional[str] = None) -> None:
     """
